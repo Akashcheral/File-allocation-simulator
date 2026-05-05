@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>File Allocation Simulator</title>
+<style>
+    body {
+        font-family: Arial;
+        text-align: center;
+        background: #f4f4f4;
+    }
+
+    h2 {
+        margin-top: 20px;
+    }
+
+    .disk {
+        display: flex;
+        justify-content: center;
+        margin: 20px;
+    }
+
+    .block {
+        width: 50px;
+        height: 50px;
+        margin: 5px;
+        line-height: 50px;
+        border-radius: 5px;
+        font-weight: bold;
+        color: white;
+    }
+
+    .free { background: green; }
+    .allocated { background: red; }
+    .index { background: blue; }
+
+    .section {
+        background: white;
+        margin: 15px auto;
+        padding: 15px;
+        width: 60%;
+        border-radius: 10px;
+        box-shadow: 0 0 10px gray;
+    }
+
+    button {
+        padding: 8px 15px;
+        margin: 5px;
+        cursor: pointer;
+    }
+
+    input {
+        padding: 5px;
+        margin: 5px;
+    }
+
+    #message {
+        font-weight: bold;
+        margin: 10px;
+    }
+
+    .linked {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-top: 10px;
+    }
+</style>
+</head>
+<body>
+
+<h2>File Allocation Simulator</h2>
+
+<!-- Disk Blocks -->
+<div class="disk" id="disk"></div>
+
+<div id="message"></div>
+
+<!-- Sequential -->
+<div class="section">
+    <h3>Sequential Allocation</h3>
+    Start Block: <input type="number" id="seqStart">
+    Length: <input type="number" id="seqLength">
+    <button onclick="sequentialAlloc()">Allocate</button>
+</div>
+
+<!-- Indexed -->
+<div class="section">
+    <h3>Indexed Allocation</h3>
+    Blocks Needed: <input type="number" id="indexBlocks">
+    <button onclick="indexedAlloc()">Allocate</button>
+    <div id="indexDisplay"></div>
+</div>
+
+<!-- Linked -->
+<div class="section">
+    <h3>Linked Allocation</h3>
+    Blocks Needed: <input type="number" id="linkedBlocks">
+    <button onclick="linkedAlloc()">Allocate</button>
+    <div id="linkedDisplay" class="linked"></div>
+</div>
+
+<button onclick="resetDisk()">Reset Disk</button>
+
+<script>
+let disk = new Array(10).fill(0);
+
+function renderDisk() {
+    let diskDiv = document.getElementById("disk");
+    diskDiv.innerHTML = "";
+    disk.forEach((val, i) => {
+        let div = document.createElement("div");
+        div.classList.add("block");
+        div.innerText = i;
+        div.classList.add(val === 0 ? "free" : "allocated");
+        diskDiv.appendChild(div);
+    });
+}
+
+function showMessage(msg) {
+    document.getElementById("message").innerText = msg;
+}
+
+/* Sequential Allocation */
+function sequentialAlloc() {
+    let start = parseInt(document.getElementById("seqStart").value);
+    let length = parseInt(document.getElementById("seqLength").value);
+
+    if (start + length > disk.length) {
+        showMessage("Allocation failed (Out of range)");
+        return;
+    }
+
+    for (let i = start; i < start + length; i++) {
+        if (disk[i] === 1) {
+            showMessage("Allocation failed (Block occupied)");
+            return;
+        }
+    }
+
+    for (let i = start; i < start + length; i++) {
+        disk[i] = 1;
+    }
+
+    renderDisk();
+    showMessage("Sequential Allocation successful");
+}
+
+/* Indexed Allocation */
+function indexedAlloc() {
+    let n = parseInt(document.getElementById("indexBlocks").value);
+    let freeBlocks = [];
+
+    for (let i = 0; i < disk.length; i++) {
+        if (disk[i] === 0) freeBlocks.push(i);
+    }
+
+    if (freeBlocks.length < n + 1) {
+        showMessage("Allocation failed (Not enough space)");
+        return;
+    }
+
+    let allocated = [];
+    for (let i = 0; i < n; i++) {
+        let rand = Math.floor(Math.random() * freeBlocks.length);
+        allocated.push(freeBlocks[rand]);
+        disk[freeBlocks[rand]] = 1;
+        freeBlocks.splice(rand, 1);
+    }
+
+    // Index block
+    let indexBlock = freeBlocks.pop();
+    disk[indexBlock] = 2;
+
+    renderDisk();
+
+    let indexDiv = document.getElementById("indexDisplay");
+    indexDiv.innerHTML = `<p><b>Index Block:</b> ${indexBlock} → [ ${allocated.join(", ")} ]</p>`;
+
+    showMessage("Indexed Allocation successful");
+}
+
+/* Linked Allocation */
+function linkedAlloc() {
+    let n = parseInt(document.getElementById("linkedBlocks").value);
+    let freeBlocks = [];
+
+    for (let i = 0; i < disk.length; i++) {
+        if (disk[i] === 0) freeBlocks.push(i);
+    }
+
+    if (freeBlocks.length < n) {
+        showMessage("Allocation failed (Not enough space)");
+        return;
+    }
+
+    let allocated = [];
+    for (let i = 0; i < n; i++) {
+        let rand = Math.floor(Math.random() * freeBlocks.length);
+        allocated.push(freeBlocks[rand]);
+        disk[freeBlocks[rand]] = 1;
+        freeBlocks.splice(rand, 1);
+    }
+
+    renderDisk();
+
+    let linkedDiv = document.getElementById("linkedDisplay");
+    linkedDiv.innerHTML = allocated.join(" → ");
+
+    showMessage("Linked Allocation successful");
+}
+
+/* Reset */
+function resetDisk() {
+    disk.fill(0);
+    renderDisk();
+    document.getElementById("indexDisplay").innerHTML = "";
+    document.getElementById("linkedDisplay").innerHTML = "";
+    showMessage("Disk Reset");
+}
+
+/* Initial Render */
+renderDisk();
+</script>
+
+</body>
+</html>
